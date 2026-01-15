@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SimpleRDBMS - Database Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+        }
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .card-header {
+            background-color: #fff;
+            border-bottom: 2px solid #667eea;
+            font-weight: bold;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            border: none;
+        }
+        .sql-keyword {
+            color: #d63384;
+            font-weight: bold;
+        }
+        .table-name {
+            color: #0d6efd;
+            font-weight: bold;
+        }
+        .query-log {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .stat-card {
+            text-align: center;
+            padding: 1.5rem;
+        }
+        .stat-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: #667eea;
+        }
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #333;
+        }
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1><i class="fas fa-database"></i> SimpleRDBMS</h1>
+                    <p class="lead">A minimal relational database management system with SQL support</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <span class="badge bg-light text-dark fs-6">Database: {{ db_name }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        {% if error %}
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <strong>Error:</strong> {{ error }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endif %}
+
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-table"></i>
+                    </div>
+                    <div class="stat-number">{{ tables|length }}</div>
+                    <div class="stat-label">Tables</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-server"></i>
+                    </div>
+                    <div class="stat-number">{{ tables|sum(attribute='rows') }}</div>
+                    <div class="stat-label">Total Rows</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-terminal"></i>
+                    </div>
+                    <div class="stat-number">SQL</div>
+                    <div class="stat-label">Interactive REPL</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="fas fa-table me-2"></i>Database Tables</span>
+                        <a href="/repl" class="btn btn-primary btn-sm">
+                            <i class="fas fa-terminal me-1"></i> SQL REPL
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        {% if tables %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Table Name</th>
+                                        <th>Columns</th>
+                                        <th>Rows</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for table in tables %}
+                                    <tr>
+                                        <td>
+                                            <span class="table-name">{{ table.name }}</span>
+                                        </td>
+                                        <td>{{ table.columns }}</td>
+                                        <td>{{ table.rows }}</td>
+                                        <td>
+                                            <a href="/table/{{ table.name }}" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i> View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                            <h5>No tables found</h5>
+                            <p class="text-muted">Create your first table using the SQL REPL</p>
+                            <a href="/repl" class="btn btn-primary">
+                                <i class="fas fa-terminal me-1"></i> Go to SQL REPL
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if recent_queries %}
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <i class="fas fa-history me-2"></i>Recent Queries
+                    </div>
+                    <div class="card-body query-log">
+                        {% for query in recent_queries|reverse %}
+                        <div class="border-bottom pb-2 mb-2">
+                            <small class="text-muted">{{ query.timestamp }}</small>
+                            <div class="font-monospace small mt-1">{{ query.query }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-bolt me-2"></i>Quick Actions
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a href="/repl" class="btn btn-primary">
+                                <i class="fas fa-terminal me-2"></i>SQL REPL
+                            </a>
+                            <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#sampleQueriesModal">
+                                <i class="fas fa-code me-2"></i>Sample Queries
+                            </button>
+                            <button class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#createTableModal">
+                                <i class="fas fa-plus-circle me-2"></i>Create Table
+                            </button>
+                            <button class="btn btn-outline-info" data-bs-toggle="modal" data-bs-target="#documentationModal">
+                                <i class="fas fa-book me-2"></i>Documentation
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <i class="fas fa-info-circle me-2"></i>System Information
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <i class="fas fa-database text-primary me-2"></i>
+                                <strong>Storage:</strong> JSON-based
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-code text-primary me-2"></i>
+                                <strong>SQL Support:</strong> Basic DML/DDL
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-key text-primary me-2"></i>
+                                <strong>Features:</strong> Indexes, Constraints, Joins
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check-circle text-primary me-2"></i>
+                                <strong>Status:</strong> <span class="text-success">Running</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <i class="fas fa-lightbulb me-2"></i>Try These Examples
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <small>
+                                <strong>SELECT with JOIN:</strong><br>
+                                <code class="d-block mt-1">
+                                    SELECT users.username, posts.title<br>
+                                    FROM users<br>
+                                    INNER JOIN posts ON users.user_id = posts.user_id
+                                </code>
+                            </small>
+                        </div>
+                        <div class="alert alert-warning">
+                            <small>
+                                <strong>Create Index:</strong><br>
+                                <code>CREATE INDEX idx_email ON users(email)</code>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sample Queries Modal -->
+    <div class="modal fade" id="sampleQueriesModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Sample SQL Queries</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <h6>Create Tables:</h6>
+                        <pre class="bg-light p-3"><code>CREATE TABLE users (
+    user_id INTEGER PRIMARY KEY,
+    username TEXT UNIQUE NOT NULL,
+    email TEXT UNIQUE NOT NULL,
+    age INTEGER,
+    active BOOLEAN DEFAULT TRUE
+)</code></pre>
+                    </div>
+                    <div class="mb-3">
+                        <h6>Insert Data:</h6>
+                        <pre class="bg-light p-3"><code>INSERT INTO users (user_id, username, email, age)
+VALUES (1, 'john_doe', 'john@example.com', 30)</code></pre>
+                    </div>
+                    <div class="mb-3">
+                        <h6>Select with WHERE:</h6>
+                        <pre class="bg-light p-3"><code>SELECT * FROM users WHERE age > 25 AND active = TRUE</code></pre>
+                    </div>
+                    <div class="mb-3">
+                        <h6>Update Data:</h6>
+                        <pre class="bg-light p-3"><code>UPDATE users SET age = 31 WHERE username = 'john_doe'</code></pre>
+                    </div>
+                    <div class="mb-3">
+                        <h6>Delete Data:</h6>
+                        <pre class="bg-light p-3"><code>DELETE FROM users WHERE active = FALSE</code></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Table Modal -->
+    <div class="modal fade" id="createTableModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Create New Table</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Table Name:</label>
+                        <input type="text" class="form-control" id="tableName" placeholder="users">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Column Definitions:</label>
+                        <textarea class="form-control" id="tableColumns" rows="4" placeholder="id INTEGER PRIMARY KEY,
+name TEXT NOT NULL,
+email TEXT UNIQUE,
+age INTEGER,
+created_at DATE DEFAULT CURRENT_DATE"></textarea>
+                    </div>
+                    <button class="btn btn-primary w-100" onclick="executeCreateTable()">
+                        <i class="fas fa-plus-circle me-2"></i>Create Table
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Documentation Modal -->
+    <div class="modal fade" id="documentationModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">SimpleRDBMS Documentation</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <h6>Supported Data Types:</h6>
+                    <ul>
+                        <li><code>INTEGER</code> - Whole numbers</li>
+                        <li><code>TEXT</code> - String values</li>
+                        <li><code>REAL</code> - Floating-point numbers</li>
+                        <li><code>BOOLEAN</code> - True/False values</li>
+                        <li><code>DATE</code> - Date values (YYYY-MM-DD)</li>
+                    </ul>
+                    
+                    <h6>Constraints:</h6>
+                    <ul>
+                        <li><code>PRIMARY KEY</code> - Unique identifier</li>
+                        <li><code>UNIQUE</code> - Unique values in column</li>
+                        <li><code>NOT NULL</code> - Column cannot be NULL</li>
+                        <li><code>DEFAULT value</code> - Default value for column</li>
+                    </ul>
+                    
+                    <h6>SQL Commands:</h6>
+                    <p>Basic CREATE, INSERT, SELECT, UPDATE, DELETE, DROP, ALTER, JOIN operations are supported.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function executeCreateTable() {
+            const tableName = document.getElementById('tableName').value;
+            const columns = document.getElementById('tableColumns').value;
+            
+            if (!tableName || !columns) {
+                alert('Please fill in all fields');
+                return;
+            }
+            
+            const sql = `CREATE TABLE ${tableName} (${columns})`;
+            
+            // Execute via API
+            fetch('/api/execute', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ sql: sql })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Table created successfully!');
+                    window.location.reload();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('Error: ' + error);
+            });
+        }
+    </script>
+</body>
+</html>

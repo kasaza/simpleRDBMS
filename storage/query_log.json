@@ -1,0 +1,34 @@
+[
+  {
+    "timestamp": "2026-01-15T10:35:02.508230",
+    "query": "SELECT * FROM users"
+  },
+  {
+    "timestamp": "2026-01-15T10:38:57.313486",
+    "query": "SELECT * FROM users WHERE age > 25"
+  },
+  {
+    "timestamp": "2026-01-15T10:39:10.744182",
+    "query": "CREATE INDEX idx_username ON users(email)"
+  },
+  {
+    "timestamp": "2026-01-15T10:39:57.138475",
+    "query": "CREATE INDEX idx_email ON users(username)"
+  },
+  {
+    "timestamp": "2026-01-15T10:46:49.526315",
+    "query": "SELECT * FROM users WHERE age > 25"
+  },
+  {
+    "timestamp": "2026-01-15T10:47:11.047297",
+    "query": "SELECT users.username, posts.title, posts.created_at FROM users INNER JOIN posts ON users.user_id = posts.user_id"
+  },
+  {
+    "timestamp": "2026-01-15T10:47:42.622896",
+    "query": "CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT)"
+  },
+  {
+    "timestamp": "2026-01-15T10:48:06.549546",
+    "query": "SELECT users.username, posts.title FROM users JOIN posts ON users.user_id = posts.user_id"
+  }
+]

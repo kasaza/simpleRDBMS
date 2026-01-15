@@ -1,0 +1,38 @@
+[
+  {
+    "user_id": 1,
+    "username": "john_doe",
+    "email": "john@example.com",
+    "full_name": "John Doe",
+    "age": 30,
+    "is_active": true,
+    "created_at": "2024-01-01"
+  },
+  {
+    "user_id": 2,
+    "username": "jane_smith",
+    "email": "jane@example.com",
+    "full_name": "Jane Smith",
+    "age": 25,
+    "is_active": true,
+    "created_at": "2024-01-02"
+  },
+  {
+    "user_id": 3,
+    "username": "bob_jones",
+    "email": "bob@example.com",
+    "full_name": "Bob Jones",
+    "age": 35,
+    "is_active": false,
+    "created_at": "2024-01-03"
+  },
+  {
+    "user_id": 4,
+    "username": "alice_brown",
+    "email": "alice@example.com",
+    "full_name": "Alice Brown",
+    "age": 28,
+    "is_active": true,
+    "created_at": "2024-01-04"
+  }
+]

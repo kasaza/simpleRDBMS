@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL REPL - SimpleRDBMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/monokai.min.css">
+    <style>
+        body {
+            background-color: #1a1a1a;
+            color: #f8f9fa;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 1rem 0;
+            margin-bottom: 1rem;
+        }
+        .repl-container {
+            background-color: #2d2d2d;
+            border-radius: 10px;
+            padding: 1rem;
+            height: calc(100vh - 150px);
+            display: flex;
+            flex-direction: column;
+        }
+        .output-container {
+            background-color: #1a1a1a;
+            border-radius: 5px;
+            padding: 1rem;
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-bottom: 1rem;
+        }
+        .input-container {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .sql-input {
+            flex-grow: 1;
+            background-color: #1a1a1a;
+            color: #f8f9fa;
+            border: 1px solid #667eea;
+            border-radius: 5px;
+            padding: 0.5rem;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+        .execute-btn {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            border: none;
+            border-radius: 5px;
+            color: white;
+            padding: 0 1.5rem;
+            font-weight: bold;
+        }
+        .query-result {
+            margin-bottom: 1rem;
+            padding: 0.5rem;
+            border-left: 3px solid #667eea;
+        }
+        .query-sql {
+            color: #ff79c6;
+            margin-bottom: 0.5rem;
+        }
+        .success {
+            color: #50fa7b;
+        }
+        .error {
+            color: #ff5555;
+        }
+        .table {
+            color: #f8f9fa;
+            margin-top: 0.5rem;
+        }
+        .table th {
+            background-color: #343a40;
+            border-color: #495057;
+        }
+        .table td {
+            border-color: #495057;
+        }
+        .sql-keyword {
+            color: #ff79c6;
+            font-weight: bold;
+        }
+        .table-name {
+            color: #8be9fd;
+        }
+        .string {
+            color: #f1fa8c;
+        }
+        .number {
+            color: #bd93f9;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h4><i class="fas fa-terminal"></i> SQL REPL</h4>
+                    <p class="mb-0">Interactive SQL Command Line</p>
+                </div>
+                <div class="col-auto">
+                    <a href="/" class="btn btn-outline-light">
+                        <i class="fas fa-home me-1"></i> Back to Home
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="repl-container">
+            <div class="output-container" id="output">
+                <div class="query-result">
+                    <div class="query-sql">
+                        <i class="fas fa-chevron-right text-success me-2"></i>
+                        <span class="text-muted">Welcome to SimpleRDBMS SQL REPL</span>
+                    </div>
+                    <div class="success">
+                        Type SQL commands and press Enter or click Execute
+                    </div>
+                </div>
+                <div class="query-result">
+                    <div class="query-sql">
+                        <i class="fas fa-chevron-right text-success me-2"></i>
+                        <span>Connected to database: <span class="table-name">webapp_db</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-container">
+                <input type="text" 
+                       id="sqlInput" 
+                       class="sql-input" 
+                       placeholder="Enter SQL command (e.g., SELECT * FROM users)"
+                       autofocus>
+                <button id="executeBtn" class="execute-btn">
+                    <i class="fas fa-play me-1"></i> Execute
+                </button>
+            </div>
+
+            <div class="mt-3">
+                <div class="row g-2">
+                    <div class="col">
+                        <button class="btn btn-sm btn-outline-info w-100" onclick="insertSampleQuery('SELECT')">
+                            SELECT Example
+                        </button>
+                    </div>
+                    <div class="col">
+                        <button class="btn btn-sm btn-outline-info w-100" onclick="insertSampleQuery('INSERT')">
+                            INSERT Example
+                        </button>
+                    </div>
+                    <div class="col">
+                        <button class="btn btn-sm btn-outline-info w-100" onclick="insertSampleQuery('JOIN')">
+                            JOIN Example
+                        </button>
+                    </div>
+                    <div class="col">
+                        <button class="btn btn-sm btn-outline-info w-100" onclick="clearOutput()">
+                            Clear Output
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-3">
+            <div class="col-md-6">
+                <div class="card bg-dark text-light">
+                    <div class="card-header">
+                        <i class="fas fa-table me-2"></i>Available Tables
+                    </div>
+                    <div class="card-body" id="tablesList">
+                        <div class="text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card bg-dark text-light">
+                    <div class="card-header">
+                        <i class="fas fa-lightbulb me-2"></i>Quick Examples
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-2">
+                            <button class="btn btn-sm btn-outline-success w-100 mb-1" 
+                                    onclick="insertSampleQuery('SELECT_ALL')">
+                                SELECT * FROM users
+                            </button>
+                        </div>
+                        <div class="mb-2">
+                            <button class="btn btn-sm btn-outline-success w-100 mb-1" 
+                                    onclick="insertSampleQuery('CREATE_TABLE')">
+                                CREATE TABLE example
+                            </button>
+                        </div>
+                        <div class="mb-2">
+                            <button class="btn btn-sm btn-outline-success w-100 mb-1" 
+                                    onclick="insertSampleQuery('UPDATE_EXAMPLE')">
+                                UPDATE example
+                            </button>
+                        </div>
+                        <div class="mb-2">
+                            <button class="btn btn-sm btn-outline-success w-100 mb-1" 
+                                    onclick="insertSampleQuery('DELETE_EXAMPLE')">
+                                DELETE example
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const output = document.getElementById('output');
+        const sqlInput = document.getElementById('sqlInput');
+        const executeBtn = document.getElementById('executeBtn');
+        
+        // Load tables list
+        fetch('/api/tables')
+            .then(response => response.json())
+            .then(data => {
+                const tablesList = document.getElementById('tablesList');
+                if (data.success && data.tables.length > 0) {
+                    let html = '<div class="list-group">';
+                    data.tables.forEach(table => {
+                        html += `
+                            <div class="list-group-item bg-dark text-light border-secondary">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong class="table-name">${table.name}</strong>
+                                        <small class="text-muted d-block">${table.columns.length} columns, ${table.row_count} rows</small>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="insertTableName('${table.name}')">
+                                        Use
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                    tablesList.innerHTML = html;
+                } else {
+                    tablesList.innerHTML = '<p class="text-muted">No tables found</p>';
+                }
+            });
+        
+        // Execute SQL on Enter key
+        sqlInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                executeSQL();
+            }
+        });
+        
+        // Execute SQL on button click
+        executeBtn.addEventListener('click', executeSQL);
+        
+        function executeSQL() {
+            const sql = sqlInput.value.trim();
+            if (!sql) return;
+            
+            // Add query to output
+            addOutputQuery(sql);
+            
+            // Clear input
+            sqlInput.value = '';
+            
+            // Execute via form POST
+            const formData = new FormData();
+            formData.append('sql', sql);
+            
+            fetch('/repl', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                addOutputResult(data);
+                
+                // Refresh tables list if table was created/dropped
+                if (sql.toUpperCase().includes('CREATE TABLE') || 
+                    sql.toUpperCase().includes('DROP TABLE') ||
+                    sql.toUpperCase().includes('ALTER TABLE')) {
+                    setTimeout(() => {
+                        location.reload();
+                    }, 1000);
+                }
+            })
+            .catch(error => {
+                addOutputResult({ success: false, error: error.toString() });
+            });
+        }
+        
+        function addOutputQuery(sql) {
+            const queryDiv = document.createElement('div');
+            queryDiv.className = 'query-result';
+            queryDiv.innerHTML = `
+                <div class="query-sql">
+                    <i class="fas fa-chevron-right text-success me-2"></i>
+                    <span>${highlightSQL(sql)}</span>
+                </div>
+            `;
+            output.appendChild(queryDiv);
+            output.scrollTop = output.scrollHeight;
+        }
+        
+        function addOutputResult(data) {
+            const lastQuery = output.lastElementChild;
+            
+            if (data.success) {
+                let resultHTML = '';
+                
+                if (data.type === 'select') {
+                    resultHTML += `<div class="success mb-2">✓ Query executed successfully (${data.row_count} rows)</div>`;
+                    
+                    if (data.rows && data.rows.length > 0) {
+                        resultHTML += '<div class="table-responsive">';
+                        resultHTML += '<table class="table table-sm table-dark">';
+                        resultHTML += '<thead><tr>';
+                        data.columns.forEach(col => {
+                            resultHTML += `<th>${col}</th>`;
+                        });
+                        resultHTML += '</tr></thead><tbody>';
+                        
+                        data.rows.forEach(row => {
+                            resultHTML += '<tr>';
+                            data.columns.forEach(col => {
+                                const value = row[col];
+                                let displayValue = value;
+                                if (value === null) {
+                                    displayValue = '<span class="text-muted">NULL</span>';
+                                } else if (typeof value === 'boolean') {
+                                    displayValue = value ? 'TRUE' : 'FALSE';
+                                }
+                                resultHTML += `<td>${displayValue}</td>`;
+                            });
+                            resultHTML += '</tr>';
+                        });
+                        
+                        resultHTML += '</tbody></table></div>';
+                    }
+                } else if (data.type === 'modify') {
+                    resultHTML += `<div class="success">✓ ${data.message}</div>`;
+                } else {
+                    resultHTML += `<div class="success">✓ ${data.message || 'Command executed successfully'}</div>`;
+                }
+                
+                lastQuery.innerHTML += resultHTML;
+            } else {
+                lastQuery.innerHTML += `<div class="error">✗ Error: ${data.error}</div>`;
+            }
+            
+            output.scrollTop = output.scrollHeight;
+        }
+        
+        function highlightSQL(sql) {
+            // Simple SQL highlighting
+            const keywords = [
+                'SELECT', 'FROM', 'WHERE', 'INSERT', 'INTO', 'VALUES',
+                'UPDATE', 'SET', 'DELETE', 'CREATE', 'TABLE', 'DROP',
+                'ALTER', 'ADD', 'COLUMN', 'INDEX', 'ON', 'JOIN', 'INNER',
+                'LEFT', 'RIGHT', 'OUTER', 'ORDER', 'BY', 'GROUP', 'HAVING',
+                'LIMIT', 'OFFSET', 'AND', 'OR', 'NOT', 'NULL', 'IS', 'IN',
+                'LIKE', 'BETWEEN', 'AS', 'ASC', 'DESC', 'PRIMARY', 'KEY',
+                'UNIQUE', 'FOREIGN', 'REFERENCES', 'CHECK', 'DEFAULT',
+                'INTEGER', 'TEXT', 'REAL', 'BOOLEAN', 'DATE', 'TRUE', 'FALSE'
+            ];
+            
+            let highlighted = sql;
+            
+            // Highlight keywords
+            keywords.forEach(keyword => {
+                const regex = new RegExp(`\\b${keyword}\\b`, 'gi');
+                highlighted = highlighted.replace(regex, `<span class="sql-keyword">${keyword}</span>`);
+            });
+            
+            // Highlight table names (after FROM, JOIN, INTO, UPDATE)
+            const tableRegex = /\b(FROM|JOIN|INTO|UPDATE)\s+(\w+)/gi;
+            highlighted = highlighted.replace(tableRegex, (match, keyword, table) => {
+                return `${keyword} <span class="table-name">${table}</span>`;
+            });
+            
+            // Highlight strings
+            const stringRegex = /('.*?'|".*?")/g;
+            highlighted = highlighted.replace(stringRegex, '<span class="string">$1</span>');
+            
+            // Highlight numbers
+            const numberRegex = /\b(\d+\.?\d*)\b/g;
+            highlighted = highlighted.replace(numberRegex, '<span class="number">$1</span>');
+            
+            return highlighted;
+        }
+        
+        function insertSampleQuery(type) {
+            let sql = '';
+            
+            switch(type) {
+                case 'SELECT':
+                    sql = 'SELECT * FROM users WHERE age > 25';
+                    break;
+                case 'SELECT_ALL':
+                    sql = 'SELECT * FROM users';
+                    break;
+                case 'INSERT':
+                    sql = "INSERT INTO users (user_id, username, email, age) VALUES (10, 'test_user', 'test@example.com', 30)";
+                    break;
+                case 'JOIN':
+                    sql = 'SELECT users.username, posts.title, posts.created_at FROM users INNER JOIN posts ON users.user_id = posts.user_id';
+                    break;
+                case 'CREATE_TABLE':
+                    sql = 'CREATE TABLE products (product_id INTEGER PRIMARY KEY, name TEXT NOT NULL, price REAL, stock INTEGER DEFAULT 0)';
+                    break;
+                case 'UPDATE_EXAMPLE':
+                    sql = "UPDATE users SET age = 35 WHERE username = 'john_doe'";
+                    break;
+                case 'DELETE_EXAMPLE':
+                    sql = "DELETE FROM users WHERE username = 'test_user'";
+                    break;
+            }
+            
+            sqlInput.value = sql;
+            sqlInput.focus();
+        }
+        
+        function insertTableName(tableName) {
+            const current = sqlInput.value;
+            sqlInput.value = current + tableName;
+            sqlInput.focus();
+        }
+        
+        function clearOutput() {
+            output.innerHTML = `
+                <div class="query-result">
+                    <div class="query-sql">
+                        <i class="fas fa-chevron-right text-success me-2"></i>
+                        <span class="text-muted">Output cleared</span>
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

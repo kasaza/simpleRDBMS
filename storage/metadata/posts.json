@@ -1,0 +1,57 @@
+{
+  "table_name": "posts",
+  "columns": [
+    {
+      "name": "post_id",
+      "type": "INTEGER",
+      "constraints": []
+    },
+    {
+      "name": "user_id",
+      "type": "INTEGER",
+      "constraints": []
+    },
+    {
+      "name": "title",
+      "type": "TEXT",
+      "constraints": [
+        "NOT_NULL"
+      ]
+    },
+    {
+      "name": "content",
+      "type": "TEXT",
+      "constraints": []
+    },
+    {
+      "name": "category",
+      "type": "TEXT",
+      "constraints": []
+    },
+    {
+      "name": "is_published",
+      "type": "BOOLEAN",
+      "constraints": [
+        "DEFAULT:FALSE"
+      ]
+    },
+    {
+      "name": "created_at",
+      "type": "DATE",
+      "constraints": [
+        "DEFAULT:2026-01-15"
+      ]
+    }
+  ],
+  "primary_key": null,
+  "unique_constraints": [],
+  "foreign_keys": [
+    {
+      "column": "user_id",
+      "ref_table": "users",
+      "ref_column": "user_id"
+    }
+  ],
+  "row_count": 6,
+  "created_at": "2026-01-15T10:17:11.659884"
+}
